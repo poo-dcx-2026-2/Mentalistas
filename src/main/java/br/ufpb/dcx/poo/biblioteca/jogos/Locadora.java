@@ -67,49 +67,23 @@ public class Locadora implements Biblioteca {
     }
 
     // ------------------------------------------------------------------
-    // Extensão autoral (será movida para um serviço próprio em outro PR)
+    // Extensão autoral: a regra está em EmprestimoComClassificacao
     // ------------------------------------------------------------------
 
+    /**
+     * Empresta respeitando a classificação indicativa do jogo. Cria o
+     * serviço a cada chamada para sempre usar o estado atual, mesmo depois
+     * de carregar().
+     */
     public String emprestarComVerificacaoDeIdade(
             String tombo, String matricula, LocalDate data)
             throws RecursoNaoEncontradoException,
             ExemplarIndisponivelException,
             UsuarioInativoException,
-            LimiteDeEmprestimosExcedidoException {
+            LimiteDeEmprestimosExcedidoException,
+            IdadeInsuficienteException {
 
-        if (tombo == null || tombo.isBlank()
-                || matricula == null || matricula.isBlank()
-                || data == null) {
-            return emprestimo.emprestar(tombo, matricula, data);
-        }
-
-        Usuario usuario = usuarios.localizar(matricula);
-
-        Exemplar exemplar = null;
-
-        for (Jogo jogo : acervo.itens()) {
-            for (Exemplar e : jogo.getExemplares()) {
-                if (e.getTombo().equals(tombo)) {
-                    exemplar = e;
-                    break;
-                }
-            }
-
-            if (exemplar != null) {
-                break;
-            }
-        }
-
-        if (exemplar == null) {
-            return emprestimo.emprestar(tombo, matricula, data);
-        }
-
-        if (usuario.getIdade()
-                < exemplar.getItem().getClassificacaoIndicativa()) {
-            throw new IllegalArgumentException(
-                    "Idade insuficiente para alugar este jogo.");
-        }
-
-        return emprestimo.emprestar(tombo, matricula, data);
+        return new EmprestimoComClassificacao(acervo, usuarios, emprestimo)
+                .emprestar(tombo, matricula, data);
     }
 }

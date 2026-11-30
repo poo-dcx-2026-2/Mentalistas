@@ -184,7 +184,7 @@ class AcervoTest {
         usuarios.cadastrarUsuario("U1", "João");
         usuarios.definirIdade("U1", 16);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(IdadeInsuficienteException.class,
                 () -> locadora.emprestarComVerificacaoDeIdade(
                         "T001", "U1", LocalDate.of(2026, 1, 10)
                 )
@@ -257,7 +257,7 @@ class AcervoTest {
         usuarios.cadastrarUsuario("U1", "João");
         usuarios.definirIdade("U1", 15);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(IdadeInsuficienteException.class,
                 () -> locadora.emprestarComVerificacaoDeIdade(
                         "T001", "U1", LocalDate.of(2026, 1, 10)
                 )
