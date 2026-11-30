@@ -62,6 +62,8 @@ public class DadosdoUsuario implements UsuarioService {
     public void desativarUsuario(String matricula)
             throws RecursoNaoEncontradoException, OperacaoNaoPermitidaException {
 
+        exigirMatricula(matricula);
+
         Usuario usuario = usuarios.get(matricula);
 
         if (usuario == null) {
@@ -79,6 +81,8 @@ public class DadosdoUsuario implements UsuarioService {
 
     @Override
     public void reativarUsuario(String matricula) throws RecursoNaoEncontradoException {
+        exigirMatricula(matricula);
+
         Usuario usuario = usuarios.get(matricula);
 
         if (usuario == null) {
@@ -87,6 +91,12 @@ public class DadosdoUsuario implements UsuarioService {
         }
 
         usuario.reativar();
+    }
+
+    private static void exigirMatricula(String matricula) {
+        if (matricula == null || matricula.isBlank()) {
+            throw new DadosInvalidosException("A matrícula é obrigatória.");
+        }
     }
 
     private UsuarioView paraView(Usuario usuario) {
@@ -112,9 +122,7 @@ public class DadosdoUsuario implements UsuarioService {
     public void definirIdade(String matricula, int idade)
             throws RecursoNaoEncontradoException {
 
-        if (matricula == null || matricula.isBlank()) {
-            throw new DadosInvalidosException("A matrícula é obrigatória.");
-        }
+        exigirMatricula(matricula);
 
         Usuario usuario = localizar(matricula);
         usuario.definirIdade(idade);
