@@ -128,10 +128,6 @@ public class DadosdoUsuario implements UsuarioService {
         usuario.definirIdade(idade);
     }
 
-    void limpar() {
-        usuarios.clear();
-    }
-
     void restaurarUsuario(String matricula, String nome,
                           int idade, boolean ativo) {
 
