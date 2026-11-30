@@ -18,19 +18,19 @@ public class DadosdoUsuario implements UsuarioService {
 
     @Override
     public void cadastrarUsuario(String matricula, String nome)
-                throws RecursoDuplicadoException {
+            throws RecursoDuplicadoException {
 
-            if (matricula == null || matricula.isBlank()) {
-                throw new DadosInvalidosException("A matrícula é obrigatória.");
-            }
-            if (nome == null || nome.isBlank()) {
-                throw new DadosInvalidosException("O nome é obrigatório.");
-            }
-            if (usuarios.containsKey(matricula)) {
-                throw new RecursoDuplicadoException("Já existe usuário com a matrícula " + matricula);
-            }
-            usuarios.put(matricula, new Usuario(matricula,nome));
+        if (matricula == null || matricula.isBlank()) {
+            throw new DadosInvalidosException("A matrícula é obrigatória.");
         }
+        if (nome == null || nome.isBlank()) {
+            throw new DadosInvalidosException("O nome é obrigatório.");
+        }
+        if (usuarios.containsKey(matricula)) {
+            throw new RecursoDuplicadoException("Já existe usuário com a matrícula " + matricula);
+        }
+        usuarios.put(matricula, new Usuario(matricula,nome));
+    }
 
     @Override
     public UsuarioView buscarUsuario(String matricula) throws RecursoNaoEncontradoException {
@@ -60,7 +60,7 @@ public class DadosdoUsuario implements UsuarioService {
 
     @Override
     public void desativarUsuario(String matricula)
-        throws RecursoNaoEncontradoException, OperacaoNaoPermitidaException {
+            throws RecursoNaoEncontradoException, OperacaoNaoPermitidaException {
 
         Usuario usuario = usuarios.get(matricula);
 
@@ -122,6 +122,17 @@ public class DadosdoUsuario implements UsuarioService {
 
     void restaurarUsuario(String matricula, String nome,
                           int idade, boolean ativo) {
+
+        if (matricula == null || matricula.isBlank()
+                || nome == null || nome.isBlank()) {
+            throw new DadosInvalidosException(
+                    "Usuário inválido no arquivo.");
+        }
+
+        if (usuarios.containsKey(matricula)) {
+            throw new DadosInvalidosException(
+                    "Usuário repetido no arquivo: " + matricula);
+        }
 
         Usuario usuario = new Usuario(matricula, nome);
 
