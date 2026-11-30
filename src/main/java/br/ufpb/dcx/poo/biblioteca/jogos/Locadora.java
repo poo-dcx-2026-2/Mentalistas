@@ -5,31 +5,21 @@ import br.ufpb.dcx.poo.biblioteca.contrato.Biblioteca;
 import br.ufpb.dcx.poo.biblioteca.contrato.EmprestimoService;
 import br.ufpb.dcx.poo.biblioteca.contrato.RelatorioService;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioService;
-import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.PersistenciaException;
-import br.ufpb.dcx.poo.biblioteca.inicial.RelatoriosNaoImplementados;
-import java.time.LocalDate;
-import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.ExemplarIndisponivelException;
-import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.UsuarioInativoException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.LimiteDeEmprestimosExcedidoException;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import br.ufpb.dcx.poo.biblioteca.contrato.StatusExemplar;
-import br.ufpb.dcx.poo.biblioteca.contrato.ReservaView;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.PersistenciaException;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoException;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.UsuarioInativoException;
+import br.ufpb.dcx.poo.biblioteca.inicial.RelatoriosNaoImplementados;
+import br.ufpb.dcx.poo.biblioteca.persistencia.DiretorioDeDados;
 
+import java.time.LocalDate;
 
+/**
+ * Facade do sistema: reúne os serviços e delega. Não faz E/S; a persistência
+ * é do RepositorioEmArquivos (conversão) e do ArquivoDeTabela (arquivos).
+ */
 public class Locadora implements Biblioteca {
-    private static final String PROPRIEDADE_DADOS = "biblioteca.dados";
-
-    private Path getPastaDados() {
-        String caminho = System.getProperty(PROPRIEDADE_DADOS, "dados");
-        return Path.of(caminho);
-    }
 
     private AcervoDeJogos acervo = new AcervoDeJogos();
     private DadosdoUsuario usuarios = new DadosdoUsuario();
@@ -52,232 +42,40 @@ public class Locadora implements Biblioteca {
 
     @Override
     public void salvar() throws PersistenciaException {
-        try {
-            Path pastaDados = getPastaDados();
-            Files.createDirectories(pastaDados);
-
-
-            // Salvar jogos
-            List<String> linhasJogos = new ArrayList<>();
-
-            for (Jogo jogo : acervo.itens()) {
-                linhasJogos.add(
-                        codificar(jogo.getCodigo()) + ";" +
-                                codificar(jogo.getTitulo()) + ";" +
-                                codificar(jogo.getAutoria()) + ";" +
-                                codificar(jogo.getCategoria()) + ";" +
-                                jogo.getAno() + ";" +
-                                jogo.getClassificacaoIndicativa()
-                );
-            }
-
-            Files.write(
-                    pastaDados.resolve("jogos.txt"),
-                    linhasJogos,
-                    StandardCharsets.UTF_8
-            );
-
-            // Salvar exemplares
-            List<String> linhasExemplares = new ArrayList<>();
-
-            for (Jogo jogo : acervo.itens()) {
-                for (Exemplar exemplar : jogo.getExemplares()) {
-                    linhasExemplares.add(
-                            codificar(jogo.getCodigo()) + ";" +
-                                    codificar(exemplar.getTombo()) + ";" +
-                                    exemplar.getStatus().name()
-                    );
-                }
-            }
-
-            Files.write(
-                    pastaDados.resolve("exemplares.txt"),
-                    linhasExemplares,
-                    StandardCharsets.UTF_8
-            );
-
-            // Salvar usuários
-            List<String> linhasUsuarios = new ArrayList<>();
-
-            for (Usuario usuario : usuarios.listarTodosUsuarios()) {
-                linhasUsuarios.add(
-                        codificar(usuario.getMatricula()) + ";" +
-                                codificar(usuario.getNome()) + ";" +
-                                usuario.getIdade() + ";" +
-                                usuario.isAtivo()
-                );
-            }
-
-            Files.write(
-                    pastaDados.resolve("usuarios.txt"),
-                    linhasUsuarios,
-                    StandardCharsets.UTF_8
-            );
-
-            // Salvar empréstimos
-            List<String> linhasEmprestimos = new ArrayList<>();
-
-            for (Emprestimo e : emprestimo.listarTodosEmprestimos()) {
-                String devolucao = e.getDataDaDevolucao() == null
-                        ? "-"
-                        : e.getDataDaDevolucao().toString();
-
-                linhasEmprestimos.add(
-                        codificar(e.getId()) + ";" +
-                                codificar(e.getExemplar().getTombo()) + ";" +
-                                codificar(e.getUsuario().getMatricula()) + ";" +
-                                e.getDataDoEmprestimo() + ";" +
-                                devolucao
-                );
-            }
-
-            Files.write(
-                    pastaDados.resolve("emprestimos.txt"),
-                    linhasEmprestimos,
-                    StandardCharsets.UTF_8
-            );
-
-            // Salvar reservas
-            List<String> linhasReservas = new ArrayList<>();
-
-            for (Reserva r : emprestimo.listarTodasReservas()) {
-                // A posição na fila é a ordem das linhas; o tombo do
-                // exemplar separado é "-" quando a reserva ainda espera.
-                String tomboSeparado = r.temExemplarSeparado()
-                        ? codificar(r.getExemplarSeparado().getTombo())
-                        : "-";
-
-                linhasReservas.add(
-                        codificar(r.getId()) + ";" +
-                                codificar(r.getJogo().getCodigo()) + ";" +
-                                codificar(r.getUsuario().getMatricula()) + ";" +
-                                r.getData() + ";" +
-                                tomboSeparado
-                );
-            }
-
-            Files.write(
-                    pastaDados.resolve("reservas.txt"),
-                    linhasReservas,
-                    StandardCharsets.UTF_8
-            );
-
-        } catch (IOException e) {
-            throw new PersistenciaException(
-                    "Erro ao salvar os dados: " + e.getMessage()
-            );
-        }
+        new RepositorioEmArquivos(DiretorioDeDados.atual())
+                .salvar(acervo, usuarios, emprestimo);
     }
 
+    /**
+     * Carrega ao lado e troca no fim: se qualquer arquivo estiver corrompido,
+     * o estado em memória continua o de antes. Pasta ou arquivos ausentes
+     * resultam em estado vazio.
+     */
     @Override
     public void carregar() throws PersistenciaException {
-        Path pastaDados = getPastaDados();
+        AcervoDeJogos novoAcervo = new AcervoDeJogos();
+        DadosdoUsuario novosUsuarios = new DadosdoUsuario();
+        EmprestimosDeJogos novosEmprestimos =
+                new EmprestimosDeJogos(novoAcervo, novosUsuarios);
 
-        // Se a pasta não existir, inicia com estado vazio.
-        if (!Files.exists(pastaDados)) {
-            acervo = new AcervoDeJogos();
-            usuarios = new DadosdoUsuario();
-            emprestimo = new EmprestimosDeJogos(acervo, usuarios);
-            return;
-        }
+        new RepositorioEmArquivos(DiretorioDeDados.atual())
+                .carregar(novoAcervo, novosUsuarios, novosEmprestimos);
 
-        // Carrega primeiro em uma locadora temporária.
-        Locadora temporaria = new Locadora();
-
-        temporaria.carregarDados(pastaDados);
-
-        // Só substitui os dados atuais se tudo der certo.
-        this.acervo = temporaria.acervo;
-        this.usuarios = temporaria.usuarios;
-        this.emprestimo = temporaria.emprestimo;
-
+        this.acervo = novoAcervo;
+        this.usuarios = novosUsuarios;
+        this.emprestimo = novosEmprestimos;
     }
-    private void carregarDados(Path pastaDados)
-            throws PersistenciaException {
 
-        try {
-            // Recuperar jogos
-            for (String linha : lerArquivo("jogos.txt", pastaDados)) {
-                String[] dados = linha.split(";", -1);
-
-                acervo.restaurarJogo(
-                        decodificar(dados[0]),
-                        decodificar(dados[1]),
-                        decodificar(dados[2]),
-                        decodificar(dados[3]),
-                        Integer.parseInt(dados[4]),
-                        Integer.parseInt(dados[5])
-                );
-            }
-
-            // Recuperar exemplares
-            for (String linha : lerArquivo("exemplares.txt", pastaDados)) {
-                String[] dados = linha.split(";", -1);
-
-                acervo.restaurarExemplar(
-                        decodificar(dados[0]),
-                        decodificar(dados[1]),
-                        StatusExemplar.valueOf(dados[2])
-                );
-            }
-
-            // Recuperar usuários
-            for (String linha : lerArquivo("usuarios.txt", pastaDados)) {
-                String[] dados = linha.split(";", -1);
-
-                usuarios.restaurarUsuario(
-                        decodificar(dados[0]),
-                        decodificar(dados[1]),
-                        Integer.parseInt(dados[2]),
-                        Boolean.parseBoolean(dados[3])
-                );
-            }
-
-            // Recuperar empréstimos
-            for (String linha : lerArquivo("emprestimos.txt", pastaDados)) {
-                String[] dados = linha.split(";", -1);
-
-                LocalDate devolucao = dados[4].equals("-")
-                        ? null
-                        : LocalDate.parse(dados[4]);
-
-                emprestimo.restaurarEmprestimo(
-                        decodificar(dados[0]),
-                        decodificar(dados[1]),
-                        decodificar(dados[2]),
-                        LocalDate.parse(dados[3]),
-                        devolucao
-                );
-            }
-
-            // Recuperar reservas
-            for (String linha : lerArquivo("reservas.txt", pastaDados)) {
-                String[] dados = linha.split(";", -1);
-
-                emprestimo.restaurarReserva(
-                        decodificar(dados[0]),
-                        decodificar(dados[1]),
-                        decodificar(dados[2]),
-                        LocalDate.parse(dados[3]),
-                        dados[4].equals("-") ? null : decodificar(dados[4])
-                );
-            }
-
-        } catch (IOException | RecursoNaoEncontradoException
-                 | RuntimeException e) {
-
-            throw new PersistenciaException(
-                    "Erro ao carregar os dados: " + e.getMessage()
-            );
-        }
-    }
+    // ------------------------------------------------------------------
+    // Extensão autoral (será movida para um serviço próprio em outro PR)
+    // ------------------------------------------------------------------
 
     public String emprestarComVerificacaoDeIdade(
             String tombo, String matricula, LocalDate data)
             throws RecursoNaoEncontradoException,
             ExemplarIndisponivelException,
             UsuarioInativoException,
-            LimiteDeEmprestimosExcedidoException{
+            LimiteDeEmprestimosExcedidoException {
 
         if (tombo == null || tombo.isBlank()
                 || matricula == null || matricula.isBlank()
@@ -313,33 +111,5 @@ public class Locadora implements Biblioteca {
         }
 
         return emprestimo.emprestar(tombo, matricula, data);
-    }
-
-    private String codificar(String texto) {
-        return Base64.getEncoder().encodeToString(
-                texto.getBytes(StandardCharsets.UTF_8)
-        );
-    }
-
-    private String decodificar(String texto) {
-        return new String(
-                Base64.getDecoder().decode(texto),
-                StandardCharsets.UTF_8
-        );
-    }
-
-    private List<String> lerArquivo(String nome, Path pastaDados)
-            throws IOException {
-
-        Path arquivo = pastaDados.resolve(nome);
-
-        if (!Files.exists(arquivo)) {
-            return new ArrayList<>();
-        }
-
-        return Files.readAllLines(
-                arquivo,
-                StandardCharsets.UTF_8
-        );
     }
 }

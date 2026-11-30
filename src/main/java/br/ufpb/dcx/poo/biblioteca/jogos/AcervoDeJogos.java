@@ -248,6 +248,14 @@ public class AcervoDeJogos implements AcervoService {
                        String autoria, String categoria,
                        int ano, int classificacao) {
 
+        exigirTextoPreenchido(codigo, "codigo");
+        exigirTextoPreenchido(titulo, "titulo");
+
+        if (localizar(codigo) != null) {
+            throw new DadosInvalidosException(
+                    "Jogo repetido no arquivo: " + codigo);
+        }
+
         Jogo jogo = new Jogo(codigo, titulo, autoria, categoria, ano);
 
         jogo.definirClassificacaoIndicativa(classificacao);
@@ -258,10 +266,18 @@ public class AcervoDeJogos implements AcervoService {
     void restaurarExemplar(String codigo, String tombo,
                            StatusExemplar status) {
 
+        exigirTextoPreenchido(tombo, "tombo");
+
         Jogo jogo = localizar(codigo);
 
         if (jogo == null) {
-            throw new IllegalArgumentException("Jogo não encontrado.");
+            throw new DadosInvalidosException(
+                    "Jogo não encontrado para o exemplar: " + codigo);
+        }
+
+        if (localizarExemplar(tombo) != null) {
+            throw new DadosInvalidosException(
+                    "Tombo repetido no arquivo: " + tombo);
         }
 
         Exemplar exemplar = new Exemplar(tombo, jogo);
