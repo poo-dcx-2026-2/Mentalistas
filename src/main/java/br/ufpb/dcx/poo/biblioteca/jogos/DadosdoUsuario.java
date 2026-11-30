@@ -112,6 +112,10 @@ public class DadosdoUsuario implements UsuarioService {
     public void definirIdade(String matricula, int idade)
             throws RecursoNaoEncontradoException {
 
+        if (matricula == null || matricula.isBlank()) {
+            throw new DadosInvalidosException("A matrícula é obrigatória.");
+        }
+
         Usuario usuario = localizar(matricula);
         usuario.definirIdade(idade);
     }

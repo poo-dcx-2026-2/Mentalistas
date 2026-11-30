@@ -1,5 +1,7 @@
 package br.ufpb.dcx.poo.biblioteca.jogos;
 
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
+
 public class Usuario {
 
     private final String matricula;
@@ -55,7 +57,7 @@ public class Usuario {
 
     public void definirIdade(int idade) {
         if (idade < 0) {
-            throw new IllegalArgumentException("Idade inválida.");
+            throw new DadosInvalidosException("Idade inválida.");
         }
 
         this.idade = idade;

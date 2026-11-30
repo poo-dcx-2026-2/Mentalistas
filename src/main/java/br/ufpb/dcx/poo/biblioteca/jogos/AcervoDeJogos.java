@@ -157,7 +157,8 @@ public class AcervoDeJogos implements AcervoService {
         return resultado;
     }
 
-    private Exemplar localizarExemplar(String tombo) {
+    /** Devolve o exemplar ou null se o tombo não existir. */
+    Exemplar localizarExemplar(String tombo) {
         for (Jogo jogo : jogos) {
             for (Exemplar exemplar : jogo.getExemplares()) {
                 if (exemplar.getTombo().equals(tombo)) {
@@ -231,8 +232,17 @@ public class AcervoDeJogos implements AcervoService {
         }
     }
 
-    public void definirClassificacaoIndicativa(String codigo, int classificacao) {
+    public void definirClassificacaoIndicativa(String codigo, int classificacao)
+            throws RecursoNaoEncontradoException {
+        exigirTextoPreenchido(codigo, "codigo");
+
         Jogo jogo = localizar(codigo);
+
+        if (jogo == null) {
+            throw new RecursoNaoEncontradoException(
+                    "Item não encontrado: " + codigo);
+        }
+
         jogo.definirClassificacaoIndicativa(classificacao);
     }
 

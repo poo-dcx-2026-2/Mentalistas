@@ -1,6 +1,7 @@
 package br.ufpb.dcx.poo.biblioteca.jogos;
 
 import br.ufpb.dcx.poo.biblioteca.contrato.StatusExemplar;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +48,11 @@ public class Jogo {
         return classificacaoIndicativa;
     }
 
+    /** Especialista: quem guarda a classificação sabe se uma idade a atende. */
+    public boolean admiteIdade(int idade) {
+        return idade >= classificacaoIndicativa;
+    }
+
     public void definirClassificacaoIndicativa(int classificacaoIndicativa) {
         if (classificacaoIndicativa != 0
                 && classificacaoIndicativa != 10
@@ -54,7 +60,7 @@ public class Jogo {
                 && classificacaoIndicativa != 14
                 && classificacaoIndicativa != 16
                 && classificacaoIndicativa != 18) {
-            throw new IllegalArgumentException(
+            throw new DadosInvalidosException(
                     "Classificação indicativa inválida.");
         }
         this.classificacaoIndicativa = classificacaoIndicativa;
