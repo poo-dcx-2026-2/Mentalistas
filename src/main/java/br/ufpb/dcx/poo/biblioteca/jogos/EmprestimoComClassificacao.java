@@ -48,12 +48,7 @@ public class EmprestimoComClassificacao {
                     "Dados do empréstimo inválidos.");
         }
 
-        Exemplar exemplar = acervo.localizarExemplar(tombo);
-
-        if (exemplar == null) {
-            throw new RecursoNaoEncontradoException(
-                    "Exemplar não encontrado: " + tombo);
-        }
+        Exemplar exemplar = acervo.exigirExemplar(tombo);
 
         Usuario usuario = usuarios.localizar(matricula);
         Jogo jogo = exemplar.getItem();

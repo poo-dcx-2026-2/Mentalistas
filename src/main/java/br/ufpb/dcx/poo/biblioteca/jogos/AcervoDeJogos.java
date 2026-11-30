@@ -36,7 +36,7 @@ public class AcervoDeJogos implements AcervoService {
             );
         }
 
-        if (localizar(codigo) != null) {
+        if (localizarJogo(codigo) != null) {
             throw new RecursoDuplicadoException("Já existe item com o código " + codigo);
         }
         jogos.add(new Jogo(codigo, titulo, autoria, categoria, ano));
@@ -44,16 +44,7 @@ public class AcervoDeJogos implements AcervoService {
 
     @Override
     public ItemView buscarItem(String codigo) throws RecursoNaoEncontradoException {
-        for (Jogo jogo : jogos) {
-            if (jogo.getCodigo().equals(codigo)) {
-
-                return paraView(jogo);
-            }
-        }
-
-        throw new RecursoNaoEncontradoException(
-                "Item não encontrado: " + codigo
-        );
+        return paraView(exigirJogo(codigo));
     }
 
     @Override
@@ -107,26 +98,17 @@ public class AcervoDeJogos implements AcervoService {
 
     @Override
     public void adicionarExemplar(String codigoDoItem, String tombo) throws RecursoNaoEncontradoException, RecursoDuplicadoException {
-        Jogo jogo = localizar(codigoDoItem);
         if (tombo == null || tombo.isBlank()) {
             throw new DadosInvalidosException(
                     "O tombo do exemplar é obrigatório.");
         }
 
-        if (jogo == null) {
-            throw new RecursoNaoEncontradoException(
-                    "Item não encontrado: " + codigoDoItem
-            );
-        }
+        Jogo jogo = exigirJogo(codigoDoItem);
 
-        for (Jogo item : jogos) {
-            for (Exemplar exemplar : item.getExemplares()) {
-                if (exemplar.getTombo().equals(tombo)) {
-                    throw new RecursoDuplicadoException(
-                            "Já existe exemplar com o tombo " + tombo
-                    );
-                }
-            }
+        if (localizarExemplar(tombo) != null) {
+            throw new RecursoDuplicadoException(
+                    "Já existe exemplar com o tombo " + tombo
+            );
         }
 
         Exemplar exemplar = new Exemplar(tombo, jogo);
@@ -136,13 +118,7 @@ public class AcervoDeJogos implements AcervoService {
 
     @Override
     public List<ExemplarView> listarExemplares(String codigoDoItem) throws RecursoNaoEncontradoException {
-        Jogo jogo = localizar(codigoDoItem);
-
-        if (jogo == null) {
-            throw new RecursoNaoEncontradoException(
-                    "Item não encontrado: " + codigoDoItem
-            );
-        }
+        Jogo jogo = exigirJogo(codigoDoItem);
 
         List<ExemplarView> resultado = new ArrayList<>();
 
@@ -172,13 +148,7 @@ public class AcervoDeJogos implements AcervoService {
     @Override
     public void baixarExemplar(String tombo) throws RecursoNaoEncontradoException, OperacaoNaoPermitidaException {
         exigirTextoPreenchido(tombo, "tombo");
-        Exemplar exemplar = localizarExemplar(tombo);
-
-        if (exemplar == null) {
-            throw new RecursoNaoEncontradoException(
-                    "Exemplar não encontrado: " + tombo
-            );
-        }
+        Exemplar exemplar = exigirExemplar(tombo);
 
         if (exemplar.getStatus() == StatusExemplar.INDISPONIVEL) {
             throw new OperacaoNaoPermitidaException(
@@ -201,7 +171,8 @@ public class AcervoDeJogos implements AcervoService {
         exemplar.setStatus(StatusExemplar.INDISPONIVEL);
     }
 
-    private Jogo localizar(String codigo) {
+    /** Devolve o jogo ou null se o código não existir. */
+    Jogo localizarJogo(String codigo) {
         for (Jogo item : jogos) {
             if (item.getCodigo().equals(codigo)) {
                 return item;
@@ -209,6 +180,29 @@ public class AcervoDeJogos implements AcervoService {
         }
         return null;
     }
+
+    /** Único lugar que transforma "não achei o jogo" em exceção. */
+    Jogo exigirJogo(String codigo) throws RecursoNaoEncontradoException {
+        Jogo jogo = localizarJogo(codigo);
+
+        if (jogo == null) {
+            throw new RecursoNaoEncontradoException(
+                    "Item não encontrado: " + codigo);
+        }
+        return jogo;
+    }
+
+    /** Único lugar que transforma "não achei o exemplar" em exceção. */
+    Exemplar exigirExemplar(String tombo) throws RecursoNaoEncontradoException {
+        Exemplar exemplar = localizarExemplar(tombo);
+
+        if (exemplar == null) {
+            throw new RecursoNaoEncontradoException(
+                    "Exemplar não encontrado: " + tombo);
+        }
+        return exemplar;
+    }
+
     private ItemView paraView(Jogo jogo) {
         int disponiveis = 0;
         for (br.ufpb.dcx.poo.biblioteca.jogos.Exemplar exemplar : jogo.getExemplares()) {
@@ -236,22 +230,11 @@ public class AcervoDeJogos implements AcervoService {
             throws RecursoNaoEncontradoException {
         exigirTextoPreenchido(codigo, "codigo");
 
-        Jogo jogo = localizar(codigo);
-
-        if (jogo == null) {
-            throw new RecursoNaoEncontradoException(
-                    "Item não encontrado: " + codigo);
-        }
-
-        jogo.definirClassificacaoIndicativa(classificacao);
+        exigirJogo(codigo).definirClassificacaoIndicativa(classificacao);
     }
 
     List<Jogo> itens() {
         return jogos;
-    }
-
-    void limpar() {
-        jogos.clear();
     }
 
     void restaurarJogo(String codigo, String titulo,
@@ -261,7 +244,7 @@ public class AcervoDeJogos implements AcervoService {
         exigirTextoPreenchido(codigo, "codigo");
         exigirTextoPreenchido(titulo, "titulo");
 
-        if (localizar(codigo) != null) {
+        if (localizarJogo(codigo) != null) {
             throw new DadosInvalidosException(
                     "Jogo repetido no arquivo: " + codigo);
         }
@@ -278,7 +261,7 @@ public class AcervoDeJogos implements AcervoService {
 
         exigirTextoPreenchido(tombo, "tombo");
 
-        Jogo jogo = localizar(codigo);
+        Jogo jogo = localizarJogo(codigo);
 
         if (jogo == null) {
             throw new DadosInvalidosException(

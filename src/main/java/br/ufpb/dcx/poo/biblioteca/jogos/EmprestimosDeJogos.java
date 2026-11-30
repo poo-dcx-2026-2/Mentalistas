@@ -42,7 +42,7 @@ public class EmprestimosDeJogos implements EmprestimoService {
         exigirTexto(matricula, "matrícula");
         exigirData(data);
 
-        Exemplar exemplar = localizarExemplar(tombo);
+        Exemplar exemplar = acervo.exigirExemplar(tombo);
         Usuario usuario = usuarios.localizar(matricula);
 
         if (!usuario.isAtivo()) {
@@ -82,7 +82,7 @@ public class EmprestimosDeJogos implements EmprestimoService {
         exigirTexto(tombo, "tombo");
         exigirData(data);
 
-        Exemplar exemplar = localizarExemplar(tombo);
+        Exemplar exemplar = acervo.exigirExemplar(tombo);
         Emprestimo emprestimo = localizarEmprestimoAtivo(tombo);
 
         if (emprestimo == null) {
@@ -149,7 +149,7 @@ public class EmprestimosDeJogos implements EmprestimoService {
         exigirTexto(matricula, "matrícula");
         exigirData(data);
 
-        Jogo jogo = localizarJogo(codigoDoItem);
+        Jogo jogo = acervo.exigirJogo(codigoDoItem);
         Usuario usuario = usuarios.localizar(matricula);
 
         if (!usuario.isAtivo()) {
@@ -179,7 +179,7 @@ public class EmprestimosDeJogos implements EmprestimoService {
 
         exigirTexto(codigoDoItem, "código do item");
 
-        Jogo jogo = localizarJogo(codigoDoItem);
+        Jogo jogo = acervo.exigirJogo(codigoDoItem);
         FilaDeReservas fila = jogo.getFila();
 
         return fila.emOrdem().stream()
@@ -257,34 +257,6 @@ public class EmprestimosDeJogos implements EmprestimoService {
         }
     }
 
-    private Exemplar localizarExemplar(String tombo)
-            throws RecursoNaoEncontradoException {
-
-        for (Jogo jogo : acervo.itens()) {
-            for (Exemplar exemplar : jogo.getExemplares()) {
-                if (exemplar.getTombo().equals(tombo)) {
-                    return exemplar;
-                }
-            }
-        }
-
-        throw new RecursoNaoEncontradoException(
-                "Exemplar não encontrado: " + tombo);
-    }
-
-    private Jogo localizarJogo(String codigo)
-            throws RecursoNaoEncontradoException {
-
-        for (Jogo jogo : acervo.itens()) {
-            if (jogo.getCodigo().equals(codigo)) {
-                return jogo;
-            }
-        }
-
-        throw new RecursoNaoEncontradoException(
-                "Jogo não encontrado: " + codigo);
-    }
-
     private Emprestimo localizarEmprestimoAtivo(String tombo) {
         return emprestimos.stream()
                 .filter(e -> e.estaAtivo()
@@ -323,7 +295,7 @@ public class EmprestimosDeJogos implements EmprestimoService {
                              LocalDate dataDevolucao)
             throws RecursoNaoEncontradoException {
 
-        Exemplar exemplar = localizarExemplar(tombo);
+        Exemplar exemplar = acervo.exigirExemplar(tombo);
         Usuario usuario = usuarios.localizar(matricula);
 
         Emprestimo novo = new Emprestimo(
@@ -350,14 +322,14 @@ public class EmprestimosDeJogos implements EmprestimoService {
                           String tomboSeparado)
             throws RecursoNaoEncontradoException {
 
-        Jogo jogo = localizarJogo(codigoDoItem);
+        Jogo jogo = acervo.exigirJogo(codigoDoItem);
         Usuario usuario = usuarios.localizar(matricula);
 
         Reserva reserva = new Reserva(id, jogo, usuario, data);
         jogo.getFila().entrar(reserva);
 
         if (tomboSeparado != null) {
-            Exemplar exemplar = localizarExemplar(tomboSeparado);
+            Exemplar exemplar = acervo.exigirExemplar(tomboSeparado);
 
             if (exemplar.getItem() != jogo
                     || exemplar.getReservaDona() != null) {
