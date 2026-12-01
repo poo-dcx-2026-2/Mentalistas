@@ -11,12 +11,17 @@
 skinparam classAttributeIconSize 0
 hide empty members
 
+interface Biblioteca <<contrato>>
+interface AcervoService <<contrato>>
+interface UsuarioService <<contrato>>
+interface EmprestimoService <<contrato>>
+interface RelatorioService <<contrato>>
+
 class Locadora {
     - AcervoDeJogos acervo
     - DadosdoUsuario usuarios
     - RelatoriosNaoImplementados relatorios
     - EmprestimosDeJogos emprestimo
-    - Path PASTA_DADOS
     + acervo()
     + usuarios()
     + emprestimos()
@@ -24,9 +29,6 @@ class Locadora {
     + salvar()
     + carregar()
     + emprestarComVerificacaoDeIdade(tombo, matricula, data)
-    - codificar(texto)
-    - decodificar(texto)
-    - lerArquivo(nome)
 }
 
 class AcervoDeJogos {
@@ -39,12 +41,12 @@ class AcervoDeJogos {
     + adicionarExemplar(codigoDoItem, tombo)
     + listarExemplares(codigoDoItem)
     + baixarExemplar(tombo)
-    - localizarExemplar(tombo)
-    - localizar(codigo)
-    - paraView(jogo)
-    - exigirTextoPreenchido(valor, campo)
-    ~ itens()
-    ~ limpar()
+    + definirClassificacaoIndicativa(codigo, classificacao)
+    ~ localizarExemplar(tombo)
+    ~ exigirExemplar(tombo)
+    ~ localizarJogo(codigo)
+    ~ exigirJogo(codigo)
+    ~ itens() : List<Jogo> <<somente leitura>>
     ~ restaurarJogo(codigo, titulo, autoria, categoria, ano, classificacao)
     ~ restaurarExemplar(codigo, tombo, status)
 }
@@ -57,11 +59,28 @@ class DadosdoUsuario {
     + desativarUsuario(matricula)
     + reativarUsuario(matricula)
     + definirIdade(matricula, idade)
-    - paraView(usuario)
     ~ localizar(matricula)
-    ~ limpar()
     ~ restaurarUsuario(matricula, nome, idade, ativo)
     ~ listarTodosUsuarios()
+}
+
+class EmprestimosDeJogos {
+    - AcervoDeJogos acervo
+    - DadosdoUsuario usuarios
+    - List<Emprestimo> emprestimos
+    + emprestar(tombo, matricula, data)
+    + devolver(tombo, data)
+    + listarEmprestimosDoUsuario(matricula)
+    + listarAtrasados(data)
+    + reservar(codigoDoItem, matricula, data)
+    + listarReservas(codigoDoItem)
+    + cancelarReserva(idDaReserva)
+    - destinarExemplarLiberado(exemplar)
+    - atenderReservaDo(exemplar)
+    ~ restaurarEmprestimo(id, tombo, matricula, dataEmprestimo, dataDevolucao)
+    ~ restaurarReserva(id, codigoDoItem, matricula, data, tomboSeparado)
+    ~ listarTodosEmprestimos()
+    ~ listarTodasReservas()
 }
 
 class Jogo {
@@ -72,33 +91,26 @@ class Jogo {
     - int ano
     - int classificacaoIndicativa
     - List<Exemplar> exemplares
-    + Jogo(codigo, titulo, autoria, categoria, ano)
-    + getCodigo()
-    + setCodigo(codigo)
-    + getTitulo()
-    + setTitulo(titulo)
-    + getAutoria()
-    + setAutoria(autoria)
-    + getCategoria()
-    + setCategoria(categoria)
-    + getAno()
-    + setAno(ano)
-    + getExemplares()
-    + getClassificacaoIndicativa()
-    + definirClassificacaoIndicativa(classificacaoIndicativa)
+    + getExemplares() : List<Exemplar> <<somente leitura>>
+    + getFila()
+    + temExemplarDisponivel()
+    + admiteIdade(idade)
+    + definirClassificacaoIndicativa(classificacao)
+    ~ adicionarExemplar(tombo)
 }
 
 class Exemplar {
     - String tombo
-    - Jogo item
     - StatusExemplar status
-    + Exemplar(tombo, item)
+    - Reserva reservaDona
     + getTombo()
-    + setTombo(tombo)
     + getItem()
-    + setItem(item)
     + getStatus()
     + setStatus(status)
+    + getReservaDona()
+    + podeSerEmprestadoPara(usuario)
+    ~ guardarPara(reserva)
+    ~ soltarReserva()
 }
 
 class Usuario {
@@ -107,80 +119,119 @@ class Usuario {
     - boolean ativo
     - int emprestimosAtivos
     - int idade
-    + Usuario(matricula, nome)
-    + getMatricula()
-    + getNome()
-    + isAtivo()
-    + getEmprestimosAtivos()
     + desativar()
     + reativar()
+    + definirIdade(idade)
     ~ registrarEmprestimo()
     ~ registrarDevolucao()
-    + getIdade()
-    + definirIdade(idade)
-}
-
-class EmprestimosDeJogos {
-    - AcervoDeJogos acervo
-    - DadosdoUsuario usuarios
-    - List<Emprestimo> emprestimos
-    - List<ReservaView> reservas
-    + EmprestimosDeJogos(acervo, usuarios)
-    + emprestar(tombo, matricula, data)
-    + devolver(tombo, data)
-    + listarEmprestimosDoUsuario(matricula)
-    + listarAtrasados(data)
-    + reservar(codigoDoItem, matricula, data)
-    + listarReservas(codigoDoItem)
-    + cancelarReserva(idDaReserva)
-    - localizarExemplar(tombo)
-    - localizarJogo(codigo)
-    - localizarEmprestimoAtivo(tombo)
-    - paraView(emprestimo, data)
-    - atualizarPosicoes(codigoDoItem)
-    ~ limpar()
-    ~ restaurarEmprestimo(id, tombo, matricula, dataEmprestimo, dataDevolucao)
-    ~ restaurarReserva(id, codigoDoItem, matricula, data, posicao)
-    ~ listarTodosEmprestimos()
-    ~ listarTodasReservas()
 }
 
 class Emprestimo {
     - String id
-    - Exemplar exemplar
-    - Usuario usuario
     - LocalDate dataDoEmprestimo
     - LocalDate dataPrevistaDeDevolucao
     - LocalDate dataDaDevolucao
-    + Emprestimo(id, exemplar, usuario, dataDoEmprestimo)
-    + getId()
-    + getExemplar()
-    + getUsuario()
-    + getDataDoEmprestimo()
-    + getDataPrevistaDeDevolucao()
-    + getDataDaDevolucao()
     + estaAtivo()
     + estaAtrasadoEm(data)
     + registrarDevolucao(data)
 }
 
+class Reserva {
+    - String id
+    - LocalDate data
+    - Exemplar exemplarSeparado
+    + temExemplarSeparado()
+    + separar(exemplar)
+    + liberarExemplar()
+}
+
+class FilaDeReservas {
+    - List<Reserva> reservas
+    + entrar(reserva)
+    + remover(reserva)
+    + primeiraSemExemplar()
+    + buscar(id)
+    + temReservaDe(matricula)
+    + posicaoDe(reserva)
+    + estaVazia()
+    + emOrdem()
+}
+
+class EmprestimoComClassificacao <<extensão autoral>> {
+    + emprestar(tombo, matricula, data)
+}
+
+class IdadeInsuficienteException <<extensão autoral>>
+class OperacaoNaoPermitidaException <<contrato>>
+
+class RepositorioEmArquivos <<pacote>> {
+    ~ salvar(acervo, usuarios, emprestimos)
+    ~ carregar(acervo, usuarios, emprestimos)
+}
+
+class ArquivoDeTabela <<persistencia>> {
+    + ler()
+    + gravarTemporario(registros)
+    + publicar()
+    + descartarTemporario()
+}
+
+class DiretorioDeDados <<persistencia>> {
+    + {static} atual()
+}
+
 class RelatoriosNaoImplementados
+
+Locadora ..|> Biblioteca
+AcervoDeJogos ..|> AcervoService
+DadosdoUsuario ..|> UsuarioService
+EmprestimosDeJogos ..|> EmprestimoService
+RelatoriosNaoImplementados ..|> RelatorioService
 
 Locadora --> AcervoDeJogos
 Locadora --> DadosdoUsuario
 Locadora --> EmprestimosDeJogos
 Locadora --> RelatoriosNaoImplementados
+Locadora ..> EmprestimoComClassificacao : cria a cada chamada
+Locadora ..> RepositorioEmArquivos
+Locadora ..> DiretorioDeDados
 
-AcervoDeJogos "1" --> "0..*" Jogo
-Jogo "1" *-- "0..*" Exemplar
+AcervoDeJogos "1" o-- "0..*" Jogo
+Jogo "1" *-- "0..*" Exemplar : cria e contém
+Jogo "1" *-- "1" FilaDeReservas
+FilaDeReservas "1" o-- "0..*" Reserva
 
-DadosdoUsuario "1" --> "0..*" Usuario
+DadosdoUsuario "1" o-- "0..*" Usuario
 
 EmprestimosDeJogos --> AcervoDeJogos
 EmprestimosDeJogos --> DadosdoUsuario
-EmprestimosDeJogos "1" --> "0..*" Emprestimo
+EmprestimosDeJogos "1" o-- "0..*" Emprestimo
 
 Emprestimo --> Exemplar
 Emprestimo --> Usuario
+
+Reserva --> Jogo
+Reserva --> Usuario
+Reserva "0..1" --> "0..1" Exemplar : exemplarSeparado
+Exemplar "0..1" --> "0..1" Reserva : reservaDona
+
+EmprestimoComClassificacao --> AcervoDeJogos
+EmprestimoComClassificacao --> DadosdoUsuario
+EmprestimoComClassificacao --> EmprestimosDeJogos : delega
+IdadeInsuficienteException --|> OperacaoNaoPermitidaException
+
+RepositorioEmArquivos --> ArquivoDeTabela : 5 arquivos
+
+note right of Jogo
+  Criador (GRASP): o Jogo cria os
+  próprios exemplares. adicionarExemplar
+  é visível só no pacote; a regra de
+  tombo repetido fica no AcervoDeJogos.
+end note
+
+note bottom of FilaDeReservas
+  Composição, não herança de ArrayList:
+  a ordem só muda por esta classe.
+end note
 
 @enduml
