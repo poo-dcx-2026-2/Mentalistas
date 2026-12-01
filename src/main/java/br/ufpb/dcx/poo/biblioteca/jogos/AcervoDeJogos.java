@@ -13,6 +13,7 @@ import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoExceptio
 
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 
@@ -111,9 +112,7 @@ public class AcervoDeJogos implements AcervoService {
             );
         }
 
-        Exemplar exemplar = new Exemplar(tombo, jogo);
-        jogo.getExemplares().add(exemplar);
-
+        jogo.adicionarExemplar(tombo);
     }
 
     @Override
@@ -233,8 +232,9 @@ public class AcervoDeJogos implements AcervoService {
         exigirJogo(codigo).definirClassificacaoIndicativa(classificacao);
     }
 
+    /** Visão somente leitura: quem quiser incluir usa cadastrarItem. */
     List<Jogo> itens() {
-        return jogos;
+        return Collections.unmodifiableList(jogos);
     }
 
     void restaurarJogo(String codigo, String titulo,
@@ -273,10 +273,7 @@ public class AcervoDeJogos implements AcervoService {
                     "Tombo repetido no arquivo: " + tombo);
         }
 
-        Exemplar exemplar = new Exemplar(tombo, jogo);
-        exemplar.setStatus(status);
-
-        jogo.getExemplares().add(exemplar);
+        jogo.adicionarExemplar(tombo).setStatus(status);
     }
 
 
