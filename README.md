@@ -19,6 +19,25 @@ Se tudo estiver certo, você verá `Tests run: 19, Failures: 0, Errors: 0, Skipp
 
 Os 5 pulados são os testes marcados com `@Disabled`: eles cobrem o que você ainda vai implementar. Remova a anotação de cada um quando implementar o método correspondente.
 
+Se tudo estiver certo, você verá `BUILD SUCCESS`, sem falhas nem erros. Para rodar uma classe de teste só:
+
+```bash
+mvn -B test -Dtest=EncapsulamentoTest
+```
+
+---
+
+## Onde ficam os dados
+
+Os dados ficam em `jogos.txt`, `exemplares.txt`, `usuarios.txt`, `emprestimos.txt` e `reservas.txt`. `salvar()` e `carregar()` usam a pasta `dados/` ou, se existir, o diretório da propriedade de sistema `biblioteca.dados` (`-Dbiblioteca.dados=/outro/caminho`). `Fabrica.novaBiblioteca()` não lê nada do disco: quem carrega é quem chama `carregar()`.
+
+---
+
+## Documentação
+
+- [`docs/decisoes.md`](docs/decisoes.md): decisões de projeto, com a alternativa rejeitada de cada uma
+- [`docs/modelo.puml`](docs/modelo.puml): diagrama de classes (PlantUML)
+
 ---
 
 ## Mapa do projeto
@@ -96,6 +115,61 @@ Sua equipe escolhe um acervo próprio: jogos, filmes, quadrinhos, instrumentos, 
 > Regra de negócio: Empréstimo por faixa etária de idade
 > 
 > O que ela muda no comportamento do sistema: Um cliente só pode alugar um jogo se sua idade for igual ou superior à classificação indicativa do jogo
+
+### O que é:
+
+Cada jogo tem uma classificação indicativa (0, 10, 12, 14, 16 ou 18 anos) e
+cada usuário tem uma idade. A extensão recusa o empréstimo quando o usuário é
+mais novo do que a classificação do jogo. A regra fica por fora do
+contrato: o emprestar de EmprestimoService continua igual e não checa
+idade.
+
+### Como usar:
+
+```java
+Locadora locadora = new Locadora();
+AcervoDeJogos acervo = (AcervoDeJogos) locadora.acervo();
+DadosdoUsuario usuarios = (DadosdoUsuario) locadora.usuarios();
+
+acervo.definirClassificacaoIndicativa("J1", 16);   // jogo indicado a partir de 16 anos
+usuarios.definirIdade("U1", 15);                   // usuário com 15 anos
+
+// lança IdadeInsuficienteException (15 < 16)
+locadora.emprestarComVerificacaoDeIdade("T-1", "U1", LocalDate.of(2026, 1, 10));
+```
+
+### Regras:
+
+- Idade maior ou igual à classificação: o empréstimo segue para oemprestar do contrato, com todas as regras dele.
+- Idade menor: IdadeInsuficienteException (herda deOperacaoNaoPermitidaException). Nada muda no estado.
+- Jogo sem classificação definida vale 0 (livre); usuário sem idade
+- informada vale 0, então só pode levar jogos livres.
+- Ordem de verificação: parâmetro inválido, tombo ou matrícula inexistente,
+idade, e só então as regras do contrato (usuário inativo, exemplar
+indisponível, limite de empréstimos).
+- Classificação e idade são gravadas por salvar() e restauradas porcarregar().
+
+### Onde está no código
+| O quê | Onde |
+|---|---|
+| Regra de idade | Jogo.admiteIdade(int) |
+| Serviço da extensão | jogos/EmprestimoComClassificacao |
+| Exceção nova | jogos/IdadeInsuficienteException |
+| Ponto de entrada | Locadora.emprestarComVerificacaoDeIdade |
+| Definir classificação / idade | AcervoDeJogos.definirClassificacaoIndicativa, DadosdoUsuario.definirIdade |
+| Testes | ClassificacaoIndicativaTest e os de idade em AcervoTest |
+
+---
+
+## Limitações conhecidas
+
+- A regra de idade só vale por `Locadora.emprestarComVerificacaoDeIdade`; `biblioteca.emprestimos().emprestar(...)` (o contrato) não a aplica, de propósito, para não mudar o comportamento esperado pelos testes de correção.
+- A idade começa em 0. Um usuário sem idade informada só empresta jogos com classificação 0.
+- A reserva não confere a idade: um usuário pode reservar um jogo que ainda não pode emprestar.
+- `desativarUsuario` só recusa quem tem empréstimo ativo. Um usuário desativado com reserva pendente continua na fila, e o exemplar separado para ele fica `RESERVADO` sem poder ser emprestado.
+- `buscarPorTitulo` ainda duplica a lógica de `buscarPorCategoria` e não trata `null`.
+- `Exemplar.setStatus` ainda é público.
+- Os relatórios da Entrega 3 ainda não foram implementados (`RelatoriosNaoImplementados`).
 
 ---
 
