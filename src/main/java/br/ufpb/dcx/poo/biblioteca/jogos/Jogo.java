@@ -4,6 +4,7 @@ import br.ufpb.dcx.poo.biblioteca.contrato.StatusExemplar;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Jogo {
@@ -32,9 +33,21 @@ public class Jogo {
     public String getCategoria() { return categoria; }
     public int getAno() { return ano; }
 
-    // TODO (PR de encapsulamento): devolver cópia imutável e criar
-    // adicionarExemplar(...) aqui.
-    public List<Exemplar> getExemplares() { return exemplares; }
+    /** Visão somente leitura: quem quiser incluir usa adicionarExemplar. */
+    public List<Exemplar> getExemplares() {
+        return Collections.unmodifiableList(exemplares);
+    }
+
+    /**
+     * Criador: o jogo é quem tem os exemplares, então é ele quem os cria.
+     * Fica visível só no pacote: as regras (tombo repetido, por exemplo)
+     * são conferidas pelo AcervoDeJogos antes de chamar.
+     */
+    Exemplar adicionarExemplar(String tombo) {
+        Exemplar exemplar = new Exemplar(tombo, this);
+        exemplares.add(exemplar);
+        return exemplar;
+    }
 
     public FilaDeReservas getFila() { return fila; }
 
