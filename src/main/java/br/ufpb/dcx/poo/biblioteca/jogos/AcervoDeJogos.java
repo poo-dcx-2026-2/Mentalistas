@@ -14,7 +14,9 @@ import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoExceptio
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 
 
@@ -50,49 +52,39 @@ public class AcervoDeJogos implements AcervoService {
 
     @Override
     public List<ItemView> listarItens() {
-        List<ItemView> resultado = new ArrayList<>();
-        for (Jogo jogo : jogos) {
-            resultado.add(paraView(jogo));
-        }
-        resultado.sort((a, b) -> a.titulo().compareToIgnoreCase(b.titulo()));
-        return resultado;
+        return buscar(jogo -> true);
     }
 
     @Override
     public List<ItemView> buscarPorTitulo(String trecho) {
-        return jogos.stream()
-                .filter(jogo -> jogo.getTitulo()
-                        .toLowerCase()
-                        .contains(trecho.toLowerCase()))
-                .map(jogo -> {
-                    int total = jogo.getExemplares().size();
+        if (trecho == null) {
+            throw new DadosInvalidosException(
+                    "O trecho do título é obrigatório.");
+        }
 
-                    int disponiveis = (int) jogo.getExemplares().stream()
-                            .filter(exemplar -> exemplar.getStatus() == StatusExemplar.DISPONIVEL)
-                            .count();
+        String procurado = trecho.toLowerCase();
 
-                    return new ItemView(
-                            jogo.getCodigo(),
-                            jogo.getTitulo(),
-                            jogo.getAutoria(),
-                            jogo.getCategoria(),
-                            jogo.getAno(),
-                            total,
-                            disponiveis
-                    );
-                })
-                .toList();
-
+        return buscar(jogo -> jogo.getTitulo()
+                .toLowerCase()
+                .contains(procurado));
     }
 
     @Override
-    public List<ItemView> buscarPorCategoria(String categoria) {exigirTextoPreenchido(categoria, "categoria");
+    public List<ItemView> buscarPorCategoria(String categoria) {
+        exigirTextoPreenchido(categoria, "categoria");
 
+        String procurada = categoria.trim();
+
+        // procurada.equalsIgnoreCase(null) é false: item sem categoria não casa
+        return buscar(jogo -> procurada.equalsIgnoreCase(jogo.getCategoria()));
+    }
+
+    /** Itens que atendem ao critério, ordenados por título sem diferenciar maiúsculas. */
+    private List<ItemView> buscar(Predicate<Jogo> criterio) {
         return jogos.stream()
-                .filter(jogo -> jogo.getCategoria()
-                        .equalsIgnoreCase(categoria.trim()))
-                .sorted((a, b) -> a.getTitulo()
-                        .compareToIgnoreCase(b.getTitulo()))
+                .filter(criterio)
+                .sorted(Comparator.comparing(
+                        Jogo::getTitulo, String.CASE_INSENSITIVE_ORDER))
                 .map(this::paraView)
                 .toList();
     }
@@ -203,12 +195,6 @@ public class AcervoDeJogos implements AcervoService {
     }
 
     private ItemView paraView(Jogo jogo) {
-        int disponiveis = 0;
-        for (br.ufpb.dcx.poo.biblioteca.jogos.Exemplar exemplar : jogo.getExemplares()) {
-            if (exemplar.getStatus() == StatusExemplar.DISPONIVEL) {
-                disponiveis++;
-            }
-        }
         return new ItemView(
                 jogo.getCodigo(),
                 jogo.getTitulo(),
@@ -216,7 +202,7 @@ public class AcervoDeJogos implements AcervoService {
                 jogo.getCategoria(),
                 jogo.getAno(),
                 jogo.getExemplares().size(),
-                disponiveis);
+                jogo.exemplaresDisponiveis());
     }
 
     private static void exigirTextoPreenchido(String valor, String campo) {

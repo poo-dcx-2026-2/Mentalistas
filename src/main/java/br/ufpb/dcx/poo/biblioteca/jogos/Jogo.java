@@ -51,10 +51,15 @@ public class Jogo {
 
     public FilaDeReservas getFila() { return fila; }
 
-    /** Especialista: quem tem os exemplares sabe se algum está disponível. */
+    /** Especialista: quem tem os exemplares sabe quantos estão disponíveis. */
+    public int exemplaresDisponiveis() {
+        return (int) exemplares.stream()
+                .filter(e -> e.getStatus() == StatusExemplar.DISPONIVEL)
+                .count();
+    }
+
     public boolean temExemplarDisponivel() {
-        return exemplares.stream()
-                .anyMatch(e -> e.getStatus() == StatusExemplar.DISPONIVEL);
+        return exemplaresDisponiveis() > 0;
     }
 
     public int getClassificacaoIndicativa() {
