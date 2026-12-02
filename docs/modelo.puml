@@ -1,9 +1,7 @@
 @startuml
-' Modelo de domínio do sistema: Entrega 1.
+' Modelo de domínio do sistema: Entrega 3.
 '
-' Este arquivo é o ponto de partida. Substitua pelo modelo da sua equipe.
-' O diagrama precisa corresponder ao código entregue.
-'
+' Reflete o código em src/main/java/br/ufpb/dcx/poo/biblioteca.
 ' Para gerar a imagem: instale o plugin PlantUML no IntelliJ, ou use
 '   plantuml docs/modelo.puml
 ' e versione a imagem gerada ao lado deste arquivo.
@@ -15,12 +13,17 @@ interface Biblioteca <<contrato>>
 interface AcervoService <<contrato>>
 interface UsuarioService <<contrato>>
 interface EmprestimoService <<contrato>>
-interface RelatorioService <<contrato>>
+interface RelatorioService <<contrato>> {
+    + itensMaisEmprestados(n)
+    + emprestimosPorCategoria()
+    + usuariosComAtraso(data)
+    + taxaDeOcupacaoDoAcervo()
+    + importarItensEmLote(arquivo)
+}
 
 class Locadora {
     - AcervoDeJogos acervo
     - DadosdoUsuario usuarios
-    - RelatoriosNaoImplementados relatorios
     - EmprestimosDeJogos emprestimo
     + acervo()
     + usuarios()
@@ -46,6 +49,7 @@ class AcervoDeJogos {
     ~ exigirExemplar(tombo)
     ~ localizarJogo(codigo)
     ~ exigirJogo(codigo)
+    ~ paraView(jogo) : ItemView
     ~ itens() : List<Jogo> <<somente leitura>>
     ~ restaurarJogo(codigo, titulo, autoria, categoria, ano, classificacao)
     ~ restaurarExemplar(codigo, tombo, status)
@@ -60,6 +64,7 @@ class DadosdoUsuario {
     + reativarUsuario(matricula)
     + definirIdade(matricula, idade)
     ~ localizar(matricula)
+    ~ paraView(usuario) : UsuarioView
     ~ restaurarUsuario(matricula, nome, idade, ativo)
     ~ listarTodosUsuarios()
 }
@@ -79,8 +84,20 @@ class EmprestimosDeJogos {
     - atenderReservaDo(exemplar)
     ~ restaurarEmprestimo(id, tombo, matricula, dataEmprestimo, dataDevolucao)
     ~ restaurarReserva(id, codigoDoItem, matricula, data, tomboSeparado)
-    ~ listarTodosEmprestimos()
+    ~ listarTodosEmprestimos() : List<Emprestimo> <<cópia>>
     ~ listarTodasReservas()
+}
+
+class RelatoriosDeJogos <<somente leitura>> {
+    - AcervoDeJogos acervo
+    - DadosdoUsuario usuarios
+    - EmprestimosDeJogos emprestimos
+    + emprestimosPorCategoria() : Map<String, Long>
+    + taxaDeOcupacaoDoAcervo() : double
+    + itensMaisEmprestados(n) : List<ItemView>
+    + usuariosComAtraso(data) : List<UsuarioView>
+    + importarItensEmLote(arquivo) <<não implementado>>
+    - exemplares() : Stream<Exemplar>
 }
 
 class Jogo {
@@ -93,6 +110,7 @@ class Jogo {
     - List<Exemplar> exemplares
     + getExemplares() : List<Exemplar> <<somente leitura>>
     + getFila()
+    + exemplaresDisponiveis()
     + temExemplarDisponivel()
     + admiteIdade(idade)
     + definirClassificacaoIndicativa(classificacao)
@@ -170,28 +188,36 @@ class RepositorioEmArquivos <<pacote>> {
 }
 
 class ArquivoDeTabela <<persistencia>> {
+    + nome()
     + ler()
     + gravarTemporario(registros)
     + publicar()
     + descartarTemporario()
 }
 
+class CampoDeTexto <<persistencia>> {
+    + {static} codificar(texto)
+    + {static} decodificar(campo)
+}
+
 class DiretorioDeDados <<persistencia>> {
     + {static} atual()
 }
 
-class RelatoriosNaoImplementados
+class ErrosDePersistencia <<persistencia>> {
+    + {static} falha(mensagem, causa)
+}
 
 Locadora ..|> Biblioteca
 AcervoDeJogos ..|> AcervoService
 DadosdoUsuario ..|> UsuarioService
 EmprestimosDeJogos ..|> EmprestimoService
-RelatoriosNaoImplementados ..|> RelatorioService
+RelatoriosDeJogos ..|> RelatorioService
 
 Locadora --> AcervoDeJogos
 Locadora --> DadosdoUsuario
 Locadora --> EmprestimosDeJogos
-Locadora --> RelatoriosNaoImplementados
+Locadora ..> RelatoriosDeJogos : cria a cada chamada\nde relatorios()
 Locadora ..> EmprestimoComClassificacao : cria a cada chamada
 Locadora ..> RepositorioEmArquivos
 Locadora ..> DiretorioDeDados
@@ -215,12 +241,20 @@ Reserva --> Usuario
 Reserva "0..1" --> "0..1" Exemplar : exemplarSeparado
 Exemplar "0..1" --> "0..1" Reserva : reservaDona
 
+RelatoriosDeJogos --> AcervoDeJogos : lê
+RelatoriosDeJogos --> DadosdoUsuario : lê
+RelatoriosDeJogos --> EmprestimosDeJogos : lê
+RelatoriosDeJogos ..> Emprestimo : agrupa e filtra
+RelatoriosDeJogos ..> Jogo : agrupa e ordena
+
 EmprestimoComClassificacao --> AcervoDeJogos
 EmprestimoComClassificacao --> DadosdoUsuario
 EmprestimoComClassificacao --> EmprestimosDeJogos : delega
 IdadeInsuficienteException --|> OperacaoNaoPermitidaException
 
 RepositorioEmArquivos --> ArquivoDeTabela : 5 arquivos
+RepositorioEmArquivos ..> CampoDeTexto
+ArquivoDeTabela ..> ErrosDePersistencia
 
 note right of Jogo
   Criador (GRASP): o Jogo cria os
@@ -232,6 +266,14 @@ end note
 note bottom of FilaDeReservas
   Composição, não herança de ArrayList:
   a ordem só muda por esta classe.
+end note
+
+note bottom of RelatoriosDeJogos
+  Só lê o estado. Enxerga os serviços que a
+  Locadora tinha ao criá-lo; por isso
+  Locadora.relatorios() cria uma instância
+  nova a cada chamada, inclusive depois
+  de carregar().
 end note
 
 @enduml
