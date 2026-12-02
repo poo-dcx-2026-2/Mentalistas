@@ -194,7 +194,7 @@ public class AcervoDeJogos implements AcervoService {
         return exemplar;
     }
 
-    private ItemView paraView(Jogo jogo) {
+    ItemView paraView(Jogo jogo) {
         return new ItemView(
                 jogo.getCodigo(),
                 jogo.getTitulo(),
