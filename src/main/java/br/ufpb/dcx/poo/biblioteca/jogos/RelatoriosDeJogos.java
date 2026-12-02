@@ -2,6 +2,7 @@ package br.ufpb.dcx.poo.biblioteca.jogos;
 
 import br.ufpb.dcx.poo.biblioteca.contrato.ItemView;
 import br.ufpb.dcx.poo.biblioteca.contrato.RelatorioService;
+import br.ufpb.dcx.poo.biblioteca.contrato.StatusExemplar;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
 
 import java.nio.file.Path;
@@ -9,6 +10,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Relatórios de leitura. Nenhum altera item, exemplar, usuário, empréstimo
@@ -45,7 +47,24 @@ public class RelatoriosDeJogos implements RelatorioService {
 
     @Override
     public double taxaDeOcupacaoDoAcervo() {
-        throw new UnsupportedOperationException("E3: taxaDeOcupacaoDoAcervo");
+        long emCirculacao = exemplares()
+                .filter(exemplar -> exemplar.getStatus() != StatusExemplar.INDISPONIVEL)
+                .count();
+
+        if (emCirculacao == 0) {
+            return 0.0;
+        }
+
+        long emprestados = exemplares()
+                .filter(exemplar -> exemplar.getStatus() == StatusExemplar.EMPRESTADO)
+                .count();
+
+        return (double) emprestados / emCirculacao;
+    }
+
+    private Stream<Exemplar> exemplares() {
+        return acervo.itens().stream()
+                .flatMap(jogo -> jogo.getExemplares().stream());
     }
 
     @Override
