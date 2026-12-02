@@ -120,7 +120,7 @@ public class AcervoDeJogos implements AcervoService {
                     exemplar.getStatus()
             ));
         }
-
+        resultado.sort(Comparator.comparing(ExemplarView::tombo));
         return resultado;
     }
 
