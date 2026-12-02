@@ -10,7 +10,6 @@ import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.LimiteDeEmprestimosExcedidoE
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.PersistenciaException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.UsuarioInativoException;
-import br.ufpb.dcx.poo.biblioteca.inicial.RelatoriosNaoImplementados;
 import br.ufpb.dcx.poo.biblioteca.persistencia.DiretorioDeDados;
 
 import java.time.LocalDate;
@@ -23,8 +22,6 @@ public class Locadora implements Biblioteca {
 
     private AcervoDeJogos acervo = new AcervoDeJogos();
     private DadosdoUsuario usuarios = new DadosdoUsuario();
-    private final RelatoriosNaoImplementados relatorios =
-            new RelatoriosNaoImplementados();
     private EmprestimosDeJogos emprestimo =
             new EmprestimosDeJogos(acervo, usuarios);
 
@@ -38,7 +35,9 @@ public class Locadora implements Biblioteca {
     public EmprestimoService emprestimos() { return emprestimo; }
 
     @Override
-    public RelatorioService relatorios() { return relatorios; }
+    public RelatorioService relatorios() {
+        return new RelatoriosDeJogos(acervo, usuarios, emprestimo);
+    }
 
     @Override
     public void salvar() throws PersistenciaException {

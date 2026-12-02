@@ -99,7 +99,7 @@ public class DadosdoUsuario implements UsuarioService {
         }
     }
 
-    private UsuarioView paraView(Usuario usuario) {
+    UsuarioView paraView(Usuario usuario) {
         return new UsuarioView(
                 usuario.getMatricula(),
                 usuario.getNome(),
