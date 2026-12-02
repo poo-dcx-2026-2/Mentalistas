@@ -94,7 +94,17 @@ public class RelatoriosDeJogos implements RelatorioService {
 
     @Override
     public List<UsuarioView> usuariosComAtraso(LocalDate data) {
-        throw new UnsupportedOperationException("E3: usuariosComAtraso");
+        if (data == null) {
+            throw new DadosInvalidosException("A data é obrigatória.");
+        }
+
+        return emprestimos.listarTodosEmprestimos().stream()
+                .filter(emprestimo -> emprestimo.estaAtrasadoEm(data))
+                .map(Emprestimo::getUsuario)
+                .distinct()
+                .sorted(Comparator.comparing(Usuario::getMatricula))
+                .map(usuarios::paraView)
+                .toList();
     }
 
     /** Não faz parte da Entrega 3: o contrato exige o método, mas ele não é cobrado. */
