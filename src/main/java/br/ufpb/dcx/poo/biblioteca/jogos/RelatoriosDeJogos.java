@@ -6,8 +6,9 @@ import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Relatórios de leitura. Nenhum altera item, exemplar, usuário, empréstimo
@@ -34,7 +35,12 @@ public class RelatoriosDeJogos implements RelatorioService {
 
     @Override
     public Map<String, Long> emprestimosPorCategoria() {
-        throw new UnsupportedOperationException("E3: emprestimosPorCategoria");
+        return emprestimos.listarTodosEmprestimos().stream()
+                .map(emprestimo -> emprestimo.getExemplar().getItem().getCategoria())
+                .filter(Objects::nonNull)
+                .map(categoria -> categoria.toLowerCase(Locale.ROOT))
+                .collect(Collectors.groupingBy(
+                        Function.identity(), TreeMap::new, Collectors.counting()));
     }
 
     @Override
