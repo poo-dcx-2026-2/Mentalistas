@@ -4,6 +4,7 @@ import br.ufpb.dcx.poo.biblioteca.contrato.ItemView;
 import br.ufpb.dcx.poo.biblioteca.contrato.RelatorioService;
 import br.ufpb.dcx.poo.biblioteca.contrato.StatusExemplar;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -69,8 +70,27 @@ public class RelatoriosDeJogos implements RelatorioService {
 
     @Override
     public List<ItemView> itensMaisEmprestados(int n) {
-        throw new UnsupportedOperationException("E3: itensMaisEmprestados");
+        if (n <= 0) {
+            throw new DadosInvalidosException(
+                    "A quantidade de itens deve ser maior que zero.");
+        }
+
+        return emprestimos.listarTodosEmprestimos().stream()
+                .collect(Collectors.groupingBy(
+                        emprestimo -> emprestimo.getExemplar().getItem(),
+                        Collectors.counting()))
+                .entrySet().stream()
+                .sorted(MAIS_EMPRESTADOS_PRIMEIRO)
+                .limit(n)
+                .map(entrada -> acervo.paraView(entrada.getKey()))
+                .toList();
     }
+
+    private static final Comparator<Map.Entry<Jogo, Long>> MAIS_EMPRESTADOS_PRIMEIRO =
+            Map.Entry.<Jogo, Long>comparingByValue().reversed()
+                    .thenComparing(entrada -> entrada.getKey().getTitulo(),
+                            String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(entrada -> entrada.getKey().getCodigo());
 
     @Override
     public List<UsuarioView> usuariosComAtraso(LocalDate data) {
